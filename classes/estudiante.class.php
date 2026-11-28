@@ -15,8 +15,10 @@ class Estudiante{
     public $validacion;
 
     public function __construct(){
+        $ruta_absoluta      = dirname(__DIR__,1);
         $this->conexion     = new DB();
-        //$this->validacion   = new validaciones();
+        $this->validacion   = new validaciones();
+        $this->validacion  -> cargarEnv($ruta_absoluta . '/.env');
     }
     
     //SETTER de $this->idestudiante

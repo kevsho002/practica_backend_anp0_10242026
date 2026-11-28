@@ -9,7 +9,7 @@ header("Access-Control-Allow-Credentials: true");
 header("Allow: GET, POST, OPTIONS, PUT, DELETE");
 header("Content-Type: application/json; charset=UTF-8");
 
-// IMPORTANDO CLASES (usando require_once para evitar duplicados)
+// IMPORTANDO CLASES
 require_once("classes/estudiante.class.php");
 require_once("classes/usuario.class.php");
 require_once("classes/password.class.php");
@@ -90,17 +90,11 @@ if ($ip === true) {
                             $min_len = getenv('PASSWORD_MIN_LENGHT') ?: 8;
                             $max_len = getenv('PASSWORD_MAX_LENGHT') ?: 16;
 
-                            if (strlen($_POST["txt_pass"]) < $min_len || strlen($_POST["txt_pass"]) > $max_len) {
-                                header("HTTP/1.1 403 Forbidden");
-                                $resultado = array(
-                                    "mensaje" => "La contraseña debe tener entre $min_len y $max_len caracteres",
-                                    "valores" => ""
-                                );
-                            } else {
+                        
                                 $resultado_user = $Usuario->nuevoUsuario($_POST["txt_user"]);
-                                
+                                //var_dump($resultado_user["valores"]);
                                 if ($resultado_user["status"]) {
-                                    $resultado_pass = $Password->nuevoPassword($resultado_user["id_usuario"], $_POST["txt_pass"]);
+                                    $resultado_pass = $Password->nuevoPassword($resultado_user["valores"]["id_usuario"], $_POST["txt_pass"]);
                                     
                                     if ($resultado_pass["status"]) {
                                         $resultado = array(
@@ -122,7 +116,7 @@ if ($ip === true) {
                                         "valores" => ""
                                     );
                                 }
-                            }
+
                         } else {
                             header("HTTP/1.1 400 Bad Request");
                             $resultado = array(
@@ -159,15 +153,68 @@ if ($ip === true) {
                     }
                     break;
 
+                    case "new_student":
+
+                        $token="";
+                        if(function_exists("getallheaders")){
+                            foreach(getallheaders() as $nombre => $valor){
+                                if(strcasecmp($nombre,"Authorization") == 0){
+                                    $token = trim($valor);
+                                    break;
+                                }
+                            }
+                        }
+                        if($token === '' && isset($_SERVER['HTTP_AUTHORIZATION'])){
+                            $token = trim($_SERVER['HTTP_AUTHORIZATION']);
+                        }
+                        if($token === '' && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])){
+                            $token = trim($_SERVER['REDIRECT_HTTP_AUTHORIZATION']);
+                        }
+                        if(stripos($token,'Bearer ') === 0){
+                            $token = trim(substr($token,7));
+                        }
+                        if($token === '' && isset($_POST['token'])){
+                        $token = trim($_POST['token']);
+                        }                            
+                        
+                        $session = $Login->validarToken($token);
+                        if(!$session["status"]){
+                            header("HTTP/1.1 401 Unauthorized");
+                            $resultado = array(
+                            "mensaje" => $session["mensaje"],
+                            "valores" => ""
+                            );
+                        }elseif(array_key_exists("fecha_nac",$_POST) and array_key_exists("id_genero",$_POST)){
+                            
+                            if($_POST["fecha_nac"]  != "" and $_POST["id_genero"]   != ""){
+                                $carnet = ((isset($_POST["carnet"]))    ?   $_POST["carnet"]    : "");
+                                $anio_ingreso = ((isset($_POST["anio_ingreso"]))    ?   intval($_POST["anio_ingreso"])    : 0);                                
+                                $resultado = $Estudiante->crearEstudiante($_POST["fecha_nac"],$_POST["id_genero"],$carnet,$anio_ingreso);                                
+                            }else{
+                                header("HTTP/1.1 400 Bad Request");
+                                $resultado = array(
+                                "mensaje" => "Los campos no deben estar vacíos",
+                                "valores" => ""
+                                );                                
+                            }
+                        }else{
+                                header("HTTP/1.1 401 Unauthorized");
+                                $resultado = array(
+                                "status"=>false,
+                                "mensaje" => "No se han enviado los parámetros requeridos",
+                                "valores" => ""
+                                );                                
+                        }
+                break;
                 default:
                     header("HTTP/1.1 403 Forbidden");
                     $resultado = array(
                         "mensaje" => "Petición POST no válida",
                         "valores" => ""
                     );
-                    break;
+                break;
             }
-        }
+        }//FIN DEL SWITCH
     } else {
         header("HTTP/1.1 405 Method Not Allowed");
         $resultado = array(

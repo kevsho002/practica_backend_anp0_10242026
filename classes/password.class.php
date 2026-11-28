@@ -49,7 +49,7 @@ class Password{
                 $array = array("status"=>false,"mensaje"=>"La contraseña debe tener al menos ".getenv('PASSWORD_MIN_LENGTH')." caracteres","valores"=>"");
                 return $array;
             }elseif(strlen($password) > getenv('PASSWORD_MAX_LENGTH')){
-                $array = array("status"=>false,"mensaje"=>"La contraseña debe tener un máximo de ".getenv('PASSWORD_MIN_LENGTH')." caracteres","valores"=>"");
+                $array = array("status"=>false,"mensaje"=>"La contraseña debe tener un máximo de ".getenv('PASSWORD_MAX_LENGTH')." caracteres","valores"=>"");
                 return $array;
             }else{
                 $parametros = array(
